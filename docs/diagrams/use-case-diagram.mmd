@@ -1,0 +1,33 @@
+%% Use Case Diagram - Password Security Analyzer
+%% Only implemented use cases. There is no administrator, no authentication,
+%% and no database actor - the only external actor is the optional HIBP service.
+flowchart LR
+    user(["User"])
+    hibp(["Have I Been Pwned<br/>(external, optional)"])
+
+    subgraph system["Password Security Analyzer"]
+        uc1["Analyze password"]
+        uc2["View strength score and label"]
+        uc3["View theoretical entropy bound"]
+        uc4["View estimated guessability"]
+        uc5["View estimated guessing times"]
+        uc6["Evaluate against a password policy<br/>(length-focused / legacy / custom)"]
+        uc7["Check breach exposure<br/>(explicit confirmation)"]
+        uc8["Generate a secure password"]
+        uc9["Generate a passphrase"]
+        uc10["Export a sanitized report"]
+        uc11["Read the methodology page"]
+    end
+
+    user --- uc1
+    user --- uc2
+    user --- uc3
+    user --- uc4
+    user --- uc5
+    user --- uc6
+    user --- uc7
+    user --- uc8
+    user --- uc9
+    user --- uc10
+    user --- uc11
+    uc7 -. "sends 5-char hash prefix" .- hibp

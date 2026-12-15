@@ -1,0 +1,53 @@
+%% System Architecture - Password Security Analyzer
+%% Source of truth: app/__init__.py, app/routes/*, app/services/*
+%% Local processing (your machine when served from localhost) vs the one
+%% external service (Have I Been Pwned) are shown as separate subgraphs.
+flowchart TB
+    user["User"]
+
+    subgraph client["Web browser (client)"]
+        ui["Arabic RTL interface<br/>index.html / methodology.html<br/>static/css/styles.css + static/js/app.js"]
+    end
+
+    subgraph server["Flask application (local server) - create_app()"]
+        guards["before_request guards<br/>rate limit, JSON content-type,<br/>same-origin (parsed Origin/Referer),<br/>double-submit CSRF"]
+        headers["after_request<br/>strict CSP, security headers,<br/>Cache-Control: no-store, CSRF cookie"]
+        web["routes/web.py<br/>GET / , GET /methodology"]
+        api["routes/api.py<br/>POST /api/*  (JSON envelope)"]
+
+        subgraph services["services/ (domain logic, no database)"]
+            analyzer["analyzer<br/>orchestrates + sanitizes (allowlist)"]
+            pattern["pattern_detector"]
+            entropy["entropy<br/>theoretical bound vs guesswork"]
+            attack["attack_estimator<br/>illustrative time estimates"]
+            policy["policy_checker"]
+            generator["generator (secrets)"]
+            report["report_builder<br/>field-by-field reconstruction"]
+            breach["breach_checker<br/>k-anonymity lookup + range cache"]
+        end
+
+        data["data/<br/>common_passwords_sample.txt<br/>passphrase_words.txt"]
+    end
+
+    subgraph ext["External service (internet, optional)"]
+        hibp["Have I Been Pwned<br/>Pwned Passwords range API<br/>receives 5-char SHA-1 prefix only"]
+    end
+
+    user --> ui
+    ui -->|"POST JSON + X-CSRF-Token"| guards
+    guards --> api
+    web --> ui
+    api --> analyzer
+    api --> generator
+    api --> report
+    api --> breach
+    analyzer --> pattern
+    analyzer --> entropy
+    analyzer --> attack
+    analyzer --> policy
+    pattern --> data
+    policy --> data
+    generator --> data
+    breach -.->|"HTTPS, prefix only,<br/>explicit request"| hibp
+    api --> headers
+    headers --> ui

@@ -1,0 +1,30 @@
+%% Breach-Checking Sequence Diagram
+%% Grounded in app/routes/api.py breach_check and
+%% app/services/breach_checker.py check / _fetch_range / _parse_range.
+%% SHA-1 is used ONLY because the Pwned Passwords protocol requires it
+%% with usedforsecurity False. It is never used to store a password.
+sequenceDiagram
+    actor U as User in browser
+    participant F as Flask /api/breach-check
+    participant B as breach_checker
+    participant H as Have I Been Pwned range API
+
+    U->>F: POST password with confirm true
+    Note over F: HIBP enabled and confirm true,<br/>then validate password
+    F->>B: check password
+    Note over B: SHA-1 of UTF-8 then uppercase hex,<br/>prefix is first 5 and suffix is last 35
+    alt prefix cached and TTL valid
+        B-->>B: reuse cached range
+    else cache miss
+        B->>H: GET /range/ prefix<br/>with Add-Padding true and verify TLS
+        alt 200 well-formed body
+            H-->>B: list of suffix and count, padded
+            Note over B: drop zero-count padding<br/>and parse locally
+        else timeout or 4xx or malformed
+            H-->>B: no usable body
+            Note over B: do NOT cache<br/>and treat as unavailable
+        end
+    end
+    Note over B: compare our suffix locally
+    B-->>F: status found or not_found or unavailable, plus count
+    F-->>U: status and count with messages,<br/>no hash or prefix or suffix returned

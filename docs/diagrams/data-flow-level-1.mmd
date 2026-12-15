@@ -1,0 +1,35 @@
+%% Data Flow Diagram - Level 1 (internal processes)
+%% Grounded in app/routes/api.py and app/services/analyzer.py.
+%% No data store: the password is transient and never persisted.
+flowchart TB
+    user(["User"])
+    hibp(["Have I Been Pwned API"])
+
+    p1["1.0 Validate request<br/>(type, non-empty, length cap,<br/>options, CSRF, same-origin)"]
+    p2["2.0 Estimate strength<br/>(zxcvbn, complete input up to 128 chars)"]
+    p3["3.0 Detect patterns<br/>(full input; safe categories only)"]
+    p4["4.0 Compute theoretical entropy bound<br/>H = L x log2(R)"]
+    p5["5.0 Estimate guessability and times<br/>(when estimator available)"]
+    p6["6.0 Evaluate policy<br/>(independent of strength)"]
+    p7["7.0 Optional breach check<br/>(k-anonymity, explicit)"]
+    p8["8.0 Sanitize result (allowlist)"]
+    p9["9.0 Build report (reconstruct fields)"]
+
+    user -->|"password + options"| p1
+    p1 --> p2
+    p1 --> p3
+    p1 --> p4
+    p2 --> p5
+    p1 --> p6
+    p1 -.->|"on confirm:true"| p7
+    p7 -.->|"prefix"| hibp
+    hibp -.->|"suffix:count"| p7
+    p2 --> p8
+    p3 --> p8
+    p4 --> p8
+    p5 --> p8
+    p6 --> p8
+    p7 -.-> p8
+    p8 -->|"sanitized result"| user
+    p8 --> p9
+    p9 -->|"sanitized report"| user

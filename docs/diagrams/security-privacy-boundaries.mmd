@@ -1,0 +1,32 @@
+%% Security and Privacy Boundary Diagram
+%% Grounded in app/__init__.py (headers/CSP/CSRF), analyzer.py (allowlist),
+%% report_builder.py (reconstruction), breach_checker.py (k-anonymity).
+%% No claim of complete anonymity, guaranteed memory erasure, or absolute privacy.
+flowchart TB
+    subgraph browser["Browser boundary (client)"]
+        input["Password typed by user"]
+        gen["Generated secret (UI only)"]
+    end
+
+    subgraph local["Local application boundary (Flask server)"]
+        recv["Password received in POST JSON body only<br/>(never in URL, logs, or storage)"]
+        proc["Transient analysis<br/>(references dropped promptly;<br/>memory erasure NOT guaranteed)"]
+        allow["Sanitized output via allowlist<br/>(no password, token, or hash)"]
+        rep["Report reconstructed field by field<br/>(no client free text echoed)"]
+        nostore["No database, session, cookie,<br/>or file stores the password"]
+    end
+
+    subgraph external["External communication boundary (internet)"]
+        prefix["5-char SHA-1 prefix + request metadata<br/>(IP, TLS, User-Agent)"]
+        hibp["Have I Been Pwned API"]
+    end
+
+    input -->|"POST + CSRF, same-origin, TLS when deployed"| recv
+    recv --> proc
+    proc --> allow
+    allow --> rep
+    proc -.->|"explicit breach check only"| prefix
+    prefix --> hibp
+    allow -->|"sanitized result"| browser
+    rep -->|"sanitized report"| browser
+    gen -.-> input

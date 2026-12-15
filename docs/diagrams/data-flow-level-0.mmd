@@ -1,0 +1,13 @@
+%% Data Flow Diagram - Level 0 (context)
+%% Password Security Analyzer. No persistent password storage exists.
+flowchart LR
+    user(["User"])
+    hibp(["Have I Been Pwned<br/>Pwned Passwords API"])
+
+    psa["Password Security Analyzer<br/>(process)"]
+
+    user -->|"password + options"| psa
+    psa -->|"sanitized assessment<br/>(no password / hash)"| user
+    psa -->|"downloadable report<br/>(sanitized)"| user
+    psa -.->|"5-char SHA-1 prefix<br/>(only on explicit request)"| hibp
+    hibp -.->|"suffix:count list"| psa
