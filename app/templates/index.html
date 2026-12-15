@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}المحلّل — محلّل أمان كلمات المرور{% endblock %}
+
+{% block content %}
+<div class="shell workspace">
+
+  <!-- ======================= MAIN COLUMN ======================= -->
+  <div class="col-main">
+
+    <!-- Analysis console -->
+    <section class="card console" aria-labelledby="console-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="console-h">تحليل كلمة المرور</h2></div>
+
+      <form id="analyze-form" autocomplete="off" novalidate>
+        <label for="password" class="field-label">أدخل كلمة مرور تجريبية لتحليلها</label>
+        <div class="password-field">
+          <input
+            type="password" id="password" name="password" class="password-input"
+            dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off"
+            maxlength="{{ max_codepoints }}" inputmode="text"
+            aria-describedby="input-hint char-count">
+          <button type="button" id="toggle-visibility" class="icon-btn" aria-pressed="false" aria-label="إظهار كلمة المرور">إظهار</button>
+          <button type="button" id="clear-input" class="icon-btn" aria-label="مسح الحقل">مسح</button>
+        </div>
+
+        <div class="input-meta">
+          <span class="char-count" aria-live="off"><b id="char-count">0</b> / {{ max_codepoints }} حرف</span>
+          <span class="field">
+            <label class="inline" for="policy-preset">سياسة التقييم</label>
+            <select id="policy-preset" aria-label="سياسة التقييم">
+              <option value="length_focused">يركّز على الطول (حديث)</option>
+              <option value="legacy_composition">التركيبة التقليدية</option>
+            </select>
+          </span>
+          <label class="switch"><input type="checkbox" id="live-feedback"> تقييم فوري أثناء الكتابة</label>
+        </div>
+
+        <p id="input-hint" class="muted small">تُدعَم عبارات المرور الطويلة. لا تُدخِل كلمة مرور حقيقية تستخدمها فعليًا.</p>
+
+        <div class="actions">
+          <button type="submit" id="analyze-btn" class="btn btn-primary btn-lg">تحليل كلمة المرور</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <details class="privacy-hint">
+        <summary>كيف تُعالَج كلمة المرور؟</summary>
+        <ul>
+          <li>يجري التحليل على خادم <span dir="ltr">Flask</span> الذي يستضيف هذه الصفحة؛ وعلى <span dir="ltr">localhost</span> تبقى المعالجة على جهازك.</li>
+          <li>تُرسَل كلمة المرور في جسم طلب <span dir="ltr">POST</span> فقط — لا عبر الروابط أو <span dir="ltr">GET</span>، ولا تُسجَّل ولا تُخزَّن.</li>
+          <li>فحص التسريبات اختياري ومنفصل، ويُرسل بادئة تجزئة من 5 أحرف فقط إلى خدمة خارجية.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Detailed findings (tabbed) -->
+    <section class="card details" aria-labelledby="details-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="details-h">تفاصيل التحليل</h2></div>
+
+      <div class="tabbar" role="tablist" aria-label="أقسام تفاصيل التحليل">
+        <button class="tab" id="tab-patterns" role="tab" aria-selected="true"  aria-controls="patterns-section" tabindex="0">الأنماط</button>
+        <button class="tab" id="tab-entropy"  role="tab" aria-selected="false" aria-controls="entropy-section"  tabindex="-1">الإنتروبيا</button>
+        <button class="tab" id="tab-attack"   role="tab" aria-selected="false" aria-controls="attack-section"   tabindex="-1">سيناريوهات الكسر</button>
+        <button class="tab" id="tab-policy"   role="tab" aria-selected="false" aria-controls="policy-section"   tabindex="-1">السياسة</button>
+      </div>
+
+      <div class="tab-body">
+        <p class="details-empty" id="details-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+          حلّل كلمة مرور لعرض الأنماط والإنتروبيا وسيناريوهات الكسر والسياسة.
+        </p>
+
+        <!-- Patterns -->
+        <section class="tab-panel is-active is-hidden" id="patterns-section" role="tabpanel" aria-labelledby="tab-patterns">
+          <p class="muted small">تصنيفات فقط — لا تُعرض أي أجزاء من كلمة المرور.</p>
+          <ul id="patterns-list" class="findings"></ul>
+          <p id="patterns-empty" class="muted empty-line is-hidden">لم تُكتشف أنماط شائعة بارزة.</p>
+        </section>
+
+        <!-- Entropy -->
+        <section class="tab-panel is-hidden" id="entropy-section" role="tabpanel" aria-labelledby="tab-entropy">
+          <div class="two-col">
+            <div class="subcard">
+              <span class="overline" dir="ltr">Theoretical upper bound</span>
+              <p class="metric"><span id="theo-bits" dir="ltr">—</span> <span class="unit">بت</span></p>
+              <p class="muted small">يُحسب كـ <span class="formula" dir="ltr">H = L × log2(R)</span> بافتراض اختيار عشوائي منتظم — حدّ أعلى نظري، لا قياس للعشوائية الفعلية.</p>
+            </div>
+            <div class="subcard">
+              <span class="overline" dir="ltr">Estimated guesswork</span>
+              <p class="metric"><span id="guesswork-bits" dir="ltr">—</span> <span class="unit">بت</span></p>
+              <p class="muted small" id="guesswork-note">يُحسب كـ <span class="formula" dir="ltr">log2(guesses)</span> ويعبّر عن مقاومة التخمين المرتَّب، لا عن إنتروبيا شانون المُثبتة.</p>
+            </div>
+          </div>
+          <details class="method-details">
+            <summary>الافتراضات والمنهجية</summary>
+            <ul id="theo-assumptions" class="assumptions muted small"></ul>
+          </details>
+        </section>
+
+        <!-- Attack scenarios -->
+        <section class="tab-panel is-hidden" id="attack-section" role="tabpanel" aria-labelledby="tab-attack">
+          <p class="muted small" id="attack-assumptions"></p>
+          <p id="attack-unavailable" class="notice is-hidden" dir="auto"></p>
+          <div class="table-wrap" id="attack-table-wrap">
+            <table class="scenario-table">
+              <thead>
+                <tr>
+                  <th scope="col">السيناريو</th>
+                  <th scope="col">المعدل (تخمين/ث)</th>
+                  <th scope="col">المصدر</th>
+                  <th scope="col">الزمن المقدَّر</th>
+                </tr>
+              </thead>
+              <tbody id="scenario-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Policy -->
+        <section class="tab-panel is-hidden" id="policy-section" role="tabpanel" aria-labelledby="tab-policy">
+          <p class="muted small">الامتثال للسياسة <strong>مستقل عن القوة</strong>؛ اجتياز السياسة لا يثبت مقاومة التخمين.</p>
+          <ul id="policy-list" class="checks"></ul>
+          <p class="policy-verdict" id="policy-verdict" dir="auto"></p>
+          <p class="muted small" id="policy-note"></p>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= SUMMARY RAIL ======================= -->
+  <aside class="rail" aria-label="ملخّص النتائج">
+
+    <!-- Orientation (persistent) -->
+    <section class="card rail-guide" aria-labelledby="guide-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="guide-h">ابدأ من هنا</h2></div>
+      <ol class="steps">
+        <li><span aria-hidden="true">1</span> أدخل كلمة مرور تجريبية في لوحة التحليل.</li>
+        <li><span aria-hidden="true">2</span> اضغط «تحليل كلمة المرور».</li>
+        <li><span aria-hidden="true">3</span> يظهر الحكم والمقاييس هنا، والتفاصيل في التبويبات، والتوليد بالأسفل.</li>
+      </ol>
+    </section>
+
+    <!-- Verdict -->
+    <section class="card result-card is-hidden" id="strength-section" aria-labelledby="verdict-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="verdict-h">الحكم على القوة</h2></div>
+      <div class="verdict-head">
+        <span id="strength-label" class="strength-label">—</span>
+        <span id="strength-score" class="score-chip" dir="ltr"></span>
+      </div>
+      <div class="meter" role="img" aria-label="مؤشر القوة التقديري">
+        <div class="meter-bar"><span id="meter-fill" class="meter-fill" style="width:0%"></span></div>
+      </div>
+      <p id="strength-availability" class="notice is-hidden" role="status" dir="auto"></p>
+      <dl class="kv">
+        <div><dt>طول كلمة المرور</dt><dd id="pw-length" dir="ltr">—</dd></div>
+        <div><dt>الطول المُحلَّل</dt><dd id="analyzed-length" dir="ltr">—</dd></div>
+        <div><dt>التخمينات المقدَّرة</dt><dd id="guesses-display" dir="ltr">—</dd></div>
+        <div><dt>المُقدِّر</dt><dd id="estimator" dir="ltr">—</dd></div>
+      </dl>
+      <p id="estimation-scope" class="muted small" dir="auto"></p>
+      <p id="display-note" class="muted small"></p>
+    </section>
+
+    <!-- Suggestions -->
+    <section class="card result-card is-hidden" id="suggestions-section" aria-labelledby="sugg-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="sugg-h">اقتراحات التحسين</h2></div>
+      <ul id="suggestions-list" class="suggestions"></ul>
+    </section>
+
+    <!-- Breach check -->
+    <section class="card result-card is-hidden" id="breach-section" aria-labelledby="breach-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="breach-h">فحص التسريبات (اختياري)</h2></div>
+      <p class="muted small">
+        يُرسل هذا الفحص بادئة تجزئة <span dir="ltr">SHA-1</span> من 5 أحرف فقط عبر الخادم باستخدام
+        <span dir="ltr">k-anonymity</span>. لا تُرسَل كلمة المرور الكاملة ولا التجزئة الكاملة.
+      </p>
+      {% if hibp_enabled %}
+      <button type="button" id="breach-btn" class="btn btn-secondary btn-block">تشغيل فحص التسريبات</button>
+      {% else %}
+      <p class="muted">فحص التسريبات معطَّل على هذا الخادم.</p>
+      {% endif %}
+      <p id="breach-result" class="breach-result" role="status" aria-live="polite" dir="auto"></p>
+    </section>
+
+    <!-- Report -->
+    <section class="card result-card is-hidden" id="report-section" aria-labelledby="report-h">
+      <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="report-h">التقرير المُعقَّم</h2></div>
+      <p class="muted small">يُبنى من النتيجة المُعقَّمة فقط: لا يحتوي على كلمة المرور أو أي سر أو تجزئة.</p>
+      <div class="gen-actions">
+        <button type="button" id="download-report" class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 4 5-4"/><path d="M5 21h14"/></svg>
+          تنزيل <span dir="ltr">JSON</span>
+        </button>
+        <button type="button" id="print-report" class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="5" y="9" width="14" height="8" rx="1"/><path d="M8 15h8v6H8z"/></svg>
+          طباعة
+        </button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<!-- ======================= GENERATOR ======================= -->
+<div class="shell">
+  <section class="card" id="generator" aria-labelledby="gen-h">
+    <div class="card-head"><span class="dot" aria-hidden="true"></span><h2 id="gen-h">مولِّد كلمات المرور وعبارات المرور</h2></div>
+    <p class="muted small">
+      يستخدم المولِّد وحدة <span dir="ltr">secrets</span> المشفَّرة. القيم المُولَّدة لا تُحفَظ ولا تُسجَّل،
+      وتُخفى افتراضيًا، ولا تُنسخ تلقائيًا إلى الحافظة.
+    </p>
+
+    <div class="seg" role="tablist" aria-label="نوع التوليد">
+      <button type="button" role="tab" id="gmode-pw" aria-selected="true"  aria-controls="gen-password-panel">كلمة مرور</button>
+      <button type="button" role="tab" id="gmode-pp" aria-selected="false" aria-controls="gen-passphrase-panel">عبارة مرور</button>
+    </div>
+
+    <!-- Password generator -->
+    <div class="gen-panel is-active" id="gen-password-panel" role="tabpanel" aria-labelledby="gmode-pw">
+      <div class="gen-grid">
+        <div>
+          <div class="gen-row">
+            <label for="gen-length">الطول</label>
+            <input type="number" id="gen-length" value="16" min="6" max="256" dir="ltr">
+          </div>
+          <fieldset class="gen-classes">
+            <legend>مجموعات الأحرف</legend>
+            <label class="checkbox"><input type="checkbox" id="gen-lower" checked> أحرف صغيرة <span dir="ltr">(a-z)</span></label>
+            <label class="checkbox"><input type="checkbox" id="gen-upper" checked> أحرف كبيرة <span dir="ltr">(A-Z)</span></label>
+            <label class="checkbox"><input type="checkbox" id="gen-digits" checked> أرقام <span dir="ltr">(0-9)</span></label>
+            <label class="checkbox"><input type="checkbox" id="gen-symbols" checked> رموز</label>
+            <label class="checkbox"><input type="checkbox" id="gen-exclude"> استبعاد الأحرف الملتبسة</label>
+            <label class="checkbox"><input type="checkbox" id="gen-require" checked> ضمان حرف من كل فئة مختارة</label>
+          </fieldset>
+          <button type="button" id="gen-password-btn" class="btn btn-primary">توليد كلمة مرور</button>
+        </div>
+        <div class="gen-output is-hidden" id="gen-password-output">
+          <output class="secret is-masked" id="gen-password-value" dir="ltr" aria-live="polite" aria-label="كلمة المرور المُولَّدة (مخفية)"></output>
+          <div class="gen-actions">
+            <button type="button" class="icon-btn gen-reveal" data-target="gen-password-value" aria-pressed="false">إظهار</button>
+            <button type="button" class="icon-btn gen-copy" data-target="gen-password-value">نسخ</button>
+            <button type="button" class="icon-btn gen-clear" data-target="gen-password-output">مسح</button>
+          </div>
+          <p class="gen-note muted small" id="gen-password-note" dir="auto"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Passphrase generator -->
+    <div class="gen-panel" id="gen-passphrase-panel" role="tabpanel" aria-labelledby="gmode-pp">
+      <div class="gen-grid">
+        <div>
+          <div class="gen-row">
+            <label for="gen-words">عدد الكلمات</label>
+            <input type="number" id="gen-words" value="5" min="3" max="20" dir="ltr">
+          </div>
+          <div class="gen-row">
+            <label for="gen-sep">الفاصل</label>
+            <input type="text" id="gen-sep" value="-" maxlength="4" dir="ltr">
+          </div>
+          <label class="checkbox"><input type="checkbox" id="gen-cap"> بدء كل كلمة بحرف كبير</label>
+          <p class="muted small">القائمة المضمَّنة تجريبية (قائمة توضيحية صغيرة)؛ تُعرض الإنتروبيا الحقيقية وفق حجم القائمة.</p>
+          <button type="button" id="gen-passphrase-btn" class="btn btn-primary">توليد عبارة مرور</button>
+        </div>
+        <div class="gen-output is-hidden" id="gen-passphrase-output">
+          <output class="secret is-masked" id="gen-passphrase-value" dir="ltr" aria-live="polite" aria-label="عبارة المرور المُولَّدة (مخفية)"></output>
+          <div class="gen-actions">
+            <button type="button" class="icon-btn gen-reveal" data-target="gen-passphrase-value" aria-pressed="false">إظهار</button>
+            <button type="button" class="icon-btn gen-copy" data-target="gen-passphrase-value">نسخ</button>
+            <button type="button" class="icon-btn gen-clear" data-target="gen-passphrase-output">مسح</button>
+          </div>
+          <p class="gen-note muted small" id="gen-passphrase-note" dir="auto"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

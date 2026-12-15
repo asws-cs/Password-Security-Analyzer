@@ -1,0 +1,8 @@
+# Runtime dependencies for the Password Security Analyzer.
+# Pinned to the versions verified during development (Python 3.13).
+Flask==3.1.3
+requests==2.34.2
+zxcvbn==4.5.0
+
+# Transitive dependencies are resolved automatically by pip; the direct
+# dependencies above are what the application imports.

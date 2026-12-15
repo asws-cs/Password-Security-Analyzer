@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  {# CSRF token for the double-submit guard; read by app.js and echoed in the
+     X-CSRF-Token header. Not a secret value in itself. #}
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}محلّل أمان كلمات المرور{% endblock %}</title>
+  <link rel="preload" href="{{ url_for('static', filename='css/styles.css') }}" as="style">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235648c8'/%3E%3Cg stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 21v-4'/%3E%3Cpath d='M16 21v-9'/%3E%3Cpath d='M23 21v-6'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip-link" href="#main">تخطَّ إلى المحتوى الرئيسي</a>
+  <div class="app">
+    <header class="topbar" role="banner">
+      <div class="shell topbar-inner">
+        <a class="brand" href="{{ url_for('web.index') }}" aria-label="محلّل أمان كلمات المرور — الصفحة الرئيسية">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round">
+              <path d="M9 22v-5"/><path d="M16 22v-11"/><path d="M23 22v-7"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">محلّل أمان كلمات المرور</span>
+            <span class="brand-sub" dir="ltr">Password Security Analyzer</span>
+          </span>
+        </a>
+        <nav class="site-nav" aria-label="التنقّل الرئيسي">
+          <a href="{{ url_for('web.index') }}"{% if request.endpoint == 'web.index' %} aria-current="page"{% endif %}>المحلّل</a>
+          <a href="{{ url_for('web.methodology') }}"{% if request.endpoint == 'web.methodology' %} aria-current="page"{% endif %}>المنهجية</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" role="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+      <div class="shell">
+        <p>
+          مشروع تخرّج في الأمن السيبراني — أداة تعليمية.
+          <strong>لا تضمن هذه الأداة أمان كلمات المرور</strong>؛ فجميع التقديرات نموذجية وتوضيحية.
+        </p>
+        <p class="muted" dir="ltr">{{ app_name }} v{{ app_version }}</p>
+      </div>
+    </footer>
+  </div>
+
+  {# Print surface: populated on demand with the sanitized report only. Kept
+     outside .app so print CSS can isolate it (no password, no secrets, no UI). #}
+  <div id="print-area" class="print-only" aria-hidden="true"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

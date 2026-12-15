@@ -1,0 +1,4 @@
+# Development/test dependencies (install in addition to requirements.txt).
+-r requirements.txt
+pytest==9.2.0
+responses==0.26.3

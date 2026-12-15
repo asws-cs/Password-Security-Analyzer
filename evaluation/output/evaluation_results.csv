@@ -1,0 +1,29 @@
+case_id,category,length,score,label_en,guesses_log10,display_score_100,theoretical_upper_bound_bits,guesswork_bits,pattern_categories,policy_length_focused,policy_legacy_composition,estimator
+C01,common,8,0,Very weak,0.48,3,37.6,1.59,common_password;dictionary,False,False,zxcvbn
+C02,common,6,0,Very weak,0.3,2,19.93,1.0,common_password;date;dictionary;sequence,False,False,zxcvbn
+C03,common,6,0,Very weak,0.7,5,28.2,2.33,common_password;dictionary;spatial,False,False,zxcvbn
+C04,common,7,0,Very weak,1.23,8,32.9,4.09,common_password;dictionary,False,False,zxcvbn
+C05,common,5,0,Very weak,2.85,19,23.5,9.47,common_password;dictionary,False,False,zxcvbn
+S01,sequential,8,0,Very weak,1.52,10,37.6,5.05,sequence,False,False,zxcvbn
+S02,sequential,8,0,Very weak,0.6,4,26.58,1.99,common_password;date;dictionary;sequence,False,False,zxcvbn
+S03,sequential,16,0,Very weak,1.81,12,75.21,6.01,sequence,True,False,zxcvbn
+S04,sequential,9,0,Very weak,1.04,7,29.9,3.45,dictionary;sequence,False,False,zxcvbn
+R01,repeated,8,0,Very weak,1.99,13,37.6,6.61,repeat,False,False,zxcvbn
+R02,repeated,9,0,Very weak,1.6,11,42.3,5.32,repeat;repeated_block,False,False,zxcvbn
+R03,repeated,10,0,Very weak,2.42,16,47.0,8.04,repeat;repeated_block,False,False,zxcvbn
+L01,substitution,8,0,Very weak,1.23,8,52.56,4.09,common_password;dictionary;leet,False,True,zxcvbn
+L02,substitution,9,3,Strong,8.0,60,54.98,26.58,dictionary;leet,False,False,zxcvbn
+L03,substitution,6,1,Weak,4.86,32,39.42,16.14,dictionary;leet,False,False,zxcvbn
+W01,word_year,11,2,Moderate,7.44,54,72.27,24.72,date;dictionary,False,True,zxcvbn
+W02,word_year,13,2,Moderate,7.0,50,85.41,23.25,date;dictionary,True,True,zxcvbn
+W03,word_year,13,1,Weak,4.76,32,77.4,15.81,date;dictionary;regex,True,False,zxcvbn
+W04,word_year,10,3,Strong,8.51,65,65.7,28.27,date;dictionary,False,True,zxcvbn
+P01,passphrase,28,4,Very strong,20.33,100,164.71,67.53,dictionary,True,False,zxcvbn
+P02,passphrase,35,4,Very strong,24.12,100,205.89,80.12,dictionary,True,False,zxcvbn
+P03,passphrase,49,4,Very strong,42.84,100,288.25,142.31,dictionary,True,False,zxcvbn
+G01,random_like,12,4,Very strong,12.0,90,78.84,39.86,-,True,True,zxcvbn
+G02,random_like,14,4,Very strong,14.0,100,91.98,46.51,-,True,True,zxcvbn
+G03,random_like,18,4,Very strong,18.0,100,118.26,59.79,-,True,True,zxcvbn
+U01,unicode,16,4,Very strong,15.19,100,106.3,50.46,sequence,True,False,zxcvbn
+U02,unicode,15,4,Very strong,14.89,100,106.31,49.46,date;dictionary,True,False,zxcvbn
+U03,unicode,20,4,Very strong,20.0,100,148.02,66.44,date,True,False,zxcvbn
